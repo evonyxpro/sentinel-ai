@@ -9,7 +9,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -v
-      - run: python experiment.py > results.json
+      - run: python experiment.py > results.json && cat results.json
+      - name: Smoke test dashboard
+        run: |
+          python demo.py &
+          PID=$!
+          trap 'kill $PID' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/ > /tmp/demo.html
+          curl -fsS http://127.0.0.1:8000/results | python -m json.tool
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-results
